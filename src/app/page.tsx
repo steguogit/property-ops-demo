@@ -10,6 +10,7 @@ import { FilePreviewDialog, PreviewTarget } from "@/components/FilePreview";
 import { ChatTab } from "@/components/ChatTab";
 import { SignaturesTab } from "@/components/SignaturesTab";
 import { DashboardTab } from "@/components/DashboardTab";
+import ClusterControl from "@/components/ClusterControl";
 import { useI18n } from "@/lib/i18n";
 // FSI EXPANSION: global industry mode (property/fsi) + presentational config.
 import { useIndustry } from "@/lib/industry-context";
@@ -181,6 +182,8 @@ export default function Home() {
   } = useDataset();
   const [creatingDataset, setCreatingDataset] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
+  // Bumped to re-fetch /api/status (e.g. when the Atlas cluster finishes resuming).
+  const [statusNonce, setStatusNonce] = useState(0);
   const [query, setQuery] = useState("");
   // Optional query IMAGE (Compare tab image-in-search-box). When set, Compare
   // runs image-to-image vector search instead of text search.
@@ -232,7 +235,7 @@ export default function Home() {
       .then((r) => r.json())
       .then(setStatus)
       .catch(() => setStatus(null));
-  }, [datasetId]);
+  }, [datasetId, statusNonce]);
 
   // Maintain an object-URL preview for the optional query image.
   useEffect(() => {
@@ -464,6 +467,11 @@ export default function Home() {
           >
             {t("header.langToggle")}
           </button>
+
+          {/* Atlas cluster state + Resume/Pause (Atlas Admin API). Renders
+              nothing unless ATLAS_ADMIN_* / ATLAS_PROJECT_ID / ATLAS_CLUSTER_NAME
+              are configured on the server. */}
+          <ClusterControl onBecameRunning={() => setStatusNonce((n) => n + 1)} />
 
           {/* Connectivity / configuration status — compact flat icons. Full
               description appears in a styled pop-up tooltip on hover. */}

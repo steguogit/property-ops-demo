@@ -160,6 +160,54 @@ a {
   background: rgba(255, 107, 107, 0.08);
 }
 
+/* ----- Atlas cluster control (header): state pill + Resume / Pause ----- */
+.cluster-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.cluster-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.cluster-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cluster-dot.pulse {
+  animation: cluster-pulse 1.2s ease-in-out infinite;
+}
+@keyframes cluster-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.cluster-btn {
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cluster-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cluster-btn.resume {
+  border-color: rgba(0, 237, 100, 0.5);
+  color: var(--green);
+  background: rgba(0, 237, 100, 0.12);
+}
+.cluster-btn.resume:hover:not(:disabled) {
+  background: rgba(0, 237, 100, 0.22);
+}
+.cluster-btn.pause:hover:not(:disabled) {
+  border-color: rgba(255, 180, 84, 0.5);
+  color: var(--amber);
+}
+
 /* Compact FLAT connectivity-status icon. The icon glyph is tinted by status
    (green/amber/red); the full description appears in a styled pop-up tooltip on
    hover (read from the data-tip attribute). No raised dot, no shadow — flat. */

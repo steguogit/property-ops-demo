@@ -9,16 +9,39 @@ declare global {
   var __propOpsMongoClient: Promise<MongoClient> | undefined;
 }
 
+// Fail fast (default is 30s) so the UI can report "cluster paused/unreachable"
+// quickly instead of hanging every request.
+const SERVER_SELECTION_TIMEOUT_MS = 10_000;
+
+/**
+ * Connect, but never cache a *failed* connection: if connect() rejects (e.g.
+ * the Atlas cluster is paused), clear the cache so the next request retries —
+ * otherwise the app stays broken after the cluster is resumed until restart.
+ */
+function connectFresh(onFail: () => void): Promise<MongoClient> {
+  const p = new MongoClient(env.mongoUri, {
+    serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
+  }).connect();
+  p.catch(onFail);
+  return p;
+}
+
 export function getClient(): Promise<MongoClient> {
   assertMongo();
   if (process.env.NODE_ENV === "production") {
     if (!clientPromise) {
-      clientPromise = new MongoClient(env.mongoUri).connect();
+      const p = connectFresh(() => {
+        if (clientPromise === p) clientPromise = null;
+      });
+      clientPromise = p;
     }
     return clientPromise;
   }
   if (!global.__propOpsMongoClient) {
-    global.__propOpsMongoClient = new MongoClient(env.mongoUri).connect();
+    const p = connectFresh(() => {
+      if (global.__propOpsMongoClient === p) global.__propOpsMongoClient = undefined;
+    });
+    global.__propOpsMongoClient = p;
   }
   return global.__propOpsMongoClient;
 }

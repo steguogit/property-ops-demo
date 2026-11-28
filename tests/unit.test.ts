@@ -27,6 +27,13 @@ import {
   HANDWRITING_ILLEGIBLE,
   type OcrBlock,
 } from "../src/lib/ocrUtils";
+import {
+  parseDigestChallenge,
+  buildDigestAuthorization,
+  derivePhase,
+  summarizeCluster,
+  describeAtlasError,
+} from "../src/lib/atlas-admin";
 
 // ---------------------------------------------------------------------------
 // Fixtures — pure, no DB.
@@ -400,6 +407,105 @@ describe("handwriting back-fill + fullText assembly", () => {
       HANDWRITING_ILLEGIBLE.length > 0 && HANDWRITING_ILLEGIBLE.includes("手寫"),
       "placeholder is the expected marker"
     );
+  });
+});
+
+describe("Atlas Admin API: digest auth", () => {
+  it("parses an Atlas-style Digest challenge", () => {
+    const c = parseDigestChallenge(
+      'Digest realm="MMS Public API", domain="", nonce="abc+/=123", algorithm=MD5, qop="auth", stale=false'
+    );
+    assert(c !== null, "challenge parsed");
+    assertEqual(c!.realm, "MMS Public API");
+    assertEqual(c!.nonce, "abc+/=123");
+    assertEqual(c!.qop, "auth");
+    assertEqual(c!.algorithm, "MD5");
+  });
+
+  it("rejects non-Digest / incomplete challenges", () => {
+    assertEqual(parseDigestChallenge(null), null);
+    assertEqual(parseDigestChallenge('Basic realm="x"'), null);
+    assertEqual(parseDigestChallenge('Digest realm="x"'), null, "nonce required");
+  });
+
+  it("matches the RFC 2617 §3.5 reference response", () => {
+    const header = buildDigestAuthorization({
+      username: "Mufasa",
+      password: "Circle Of Life",
+      method: "GET",
+      uri: "/dir/index.html",
+      challenge: {
+        realm: "testrealm@host.com",
+        nonce: "dcd98b7102dd2f0e8b11d0f600bfb0c093",
+        qop: "auth,auth-int",
+        opaque: "5ccc069c403ebaf9f0171e9517f40e41",
+      },
+      cnonce: "0a4f113b",
+      nc: "00000001",
+    });
+    assert(
+      header.includes('response="6629fae49393a05397450978507c4ef1"'),
+      `RFC 2617 response digest (got ${header})`
+    );
+    assert(header.startsWith("Digest "), "Digest scheme");
+    assert(header.includes("qop=auth") && header.includes("nc=00000001"), "qop/nc present");
+    assert(header.includes('opaque="5ccc069c403ebaf9f0171e9517f40e41"'), "opaque echoed");
+  });
+});
+
+describe("Atlas Admin API: cluster state", () => {
+  it("derives the lifecycle phase from paused + stateName", () => {
+    assertEqual(derivePhase(false, "IDLE"), "running");
+    assertEqual(derivePhase(true, "IDLE"), "paused");
+    assertEqual(derivePhase(false, "UPDATING"), "resuming");
+    assertEqual(derivePhase(false, "REPAIRING"), "resuming");
+    assertEqual(derivePhase(true, "UPDATING"), "pausing");
+    assertEqual(derivePhase(undefined, "IDLE"), "unknown");
+  });
+
+  it("summarizes a dedicated cluster as pausable", () => {
+    const s = summarizeCluster({
+      name: "ZeroDowntimeDemo",
+      paused: true,
+      stateName: "IDLE",
+      replicationSpecs: [
+        { regionConfigs: [{ providerName: "AWS", electableSpecs: { instanceSize: "M30" } }] },
+      ],
+    });
+    assertEqual(s.phase, "paused");
+    assertEqual(s.tier, "M30");
+    assertEqual(s.supportsPause, true);
+  });
+
+  it("flags shared / flex tiers as not pausable", () => {
+    const tenant = summarizeCluster({
+      name: "Free",
+      paused: false,
+      stateName: "IDLE",
+      replicationSpecs: [
+        { regionConfigs: [{ providerName: "TENANT", electableSpecs: { instanceSize: "M0" } }] },
+      ],
+    });
+    assertEqual(tenant.supportsPause, false);
+    const m2 = summarizeCluster({
+      paused: false,
+      stateName: "IDLE",
+      replicationSpecs: [{ regionConfigs: [{ electableSpecs: { instanceSize: "M2" } }] }],
+    });
+    assertEqual(m2.supportsPause, false);
+  });
+
+  it("maps Atlas error codes to actionable messages", () => {
+    assert(
+      describeAtlasError(403, "IP_ADDRESS_NOT_ON_ACCESS_LIST").includes("access list"),
+      "IP access list hint"
+    );
+    assert(
+      describeAtlasError(400, "CANNOT_PAUSE_RECENTLY_RESUMED_CLUSTER").includes("60 minutes"),
+      "recently-resumed hint"
+    );
+    assert(describeAtlasError(401).includes("401"), "401 hint");
+    assertEqual(describeAtlasError(500, "X", "boom"), "boom", "falls back to Atlas detail");
   });
 });
 

@@ -78,6 +78,7 @@ Key env vars (see `.env.example` for all):
 | `EMBEDDING_STRATEGY` | `atlas` (default, auto-embedding) or `voyage` (explicit) |
 | `ATLAS_AUTOEMBED_MODEL` | default `voyage-4` (voyage-4 family only) |
 | `LLM_*` / `OPENAI_*` | optional, enables LLM RAG answers (Grove or OpenAI) |
+| `ATLAS_ADMIN_PUBLIC_KEY` / `ATLAS_ADMIN_PRIVATE_KEY` / `ATLAS_PROJECT_ID` / `ATLAS_CLUSTER_NAME` | optional, enables the header **cluster control** (pause / resume — see §5c) |
 
 ## 3. Create Atlas indexes
 
@@ -181,6 +182,26 @@ Details:
 - The seed / index / migration scripts still run from a terminal against Atlas
   (`npm run setup`, `npm run seed-policies`, …) — they are one-off admin tasks,
   not part of the running server.
+
+## 5c. Pause / resume the Atlas cluster from the app
+
+When the four `ATLAS_ADMIN_*` / `ATLAS_PROJECT_ID` / `ATLAS_CLUSTER_NAME` env
+vars are set, the header (and the Control Room header) shows the backend
+cluster's state with a **▶ Resume** button when it is paused and a **⏸ Pause**
+button (with confirmation) when it is running. No separate admin tool needed.
+
+- Uses an Atlas **programmatic API key** (HTTP Digest auth, implemented with
+  `node:crypto` — no extra dependency) with at least the **Project Cluster
+  Manager** role. Your public IP must be on the key's API access list.
+- `ATLAS_CLUSTER_NAME` is the cluster's name in Atlas. It can't be derived from
+  an online-archive / federated `MONGODB_URI`, so set it explicitly.
+- Route: `GET /api/atlas/cluster` (state) and `POST /api/atlas/cluster` with
+  `{"action":"resume"}` or `{"action":"pause"}` — the only two operations it
+  accepts, and only for the one configured cluster. There is intentionally no
+  admin token, so don't expose the app publicly with these vars set.
+- Resuming takes ~5–10 minutes; the UI polls every 15s and reconnects
+  automatically. Atlas won't allow pausing within 60 minutes of a resume, and
+  M0 / shared / Flex clusters can't be paused at all.
 
 ---
 
@@ -479,6 +500,8 @@ RAG answers use whichever LLM you configure. Two supported shapes:
 ## 9. Troubleshooting
 
 - **`Atlas not connected`** — check `MONGODB_URI` and that your IP is allow-listed.
+  If the header shows **Cluster paused**, click **▶ Resume** (see §5c) and wait
+  ~5–10 minutes; the app reconnects automatically.
 - **Edited records don't appear / wrong ranking** — make sure
   `EMBEDDING_STRATEGY=atlas` and the vector index is the `autoEmbed` form. On the
   explicit `voyage` strategy you must re-run `npm run seed` after every edit.

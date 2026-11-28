@@ -206,7 +206,29 @@ export const env = {
   embeddingStrategy: (process.env.EMBEDDING_STRATEGY ?? "voyage") as
     | "voyage"
     | "atlas",
+
+  // ----- Atlas Admin API (cluster pause / resume only) -----
+  // Programmatic API key (public/private pair, HTTP Digest auth) with at least
+  // the "Project Cluster Manager" role on the project. The app only ever calls
+  // GET cluster + PATCH {paused} on this ONE cluster — nothing else.
+  atlasAdminPublicKey: process.env.ATLAS_ADMIN_PUBLIC_KEY ?? "",
+  atlasAdminPrivateKey: process.env.ATLAS_ADMIN_PRIVATE_KEY ?? "",
+  atlasProjectId: process.env.ATLAS_PROJECT_ID ?? "",
+  atlasClusterName: process.env.ATLAS_CLUSTER_NAME ?? "",
+  atlasAdminApiBase:
+    process.env.ATLAS_ADMIN_API_BASE ?? "https://cloud.mongodb.com/api/atlas/v2",
+  atlasAdminApiVersion: process.env.ATLAS_ADMIN_API_VERSION ?? "2025-03-12",
 };
+
+/** Whether the Atlas Admin API (cluster pause/resume control) is configured. */
+export function hasAtlasAdmin() {
+  return Boolean(
+    env.atlasAdminPublicKey &&
+      env.atlasAdminPrivateKey &&
+      env.atlasProjectId &&
+      env.atlasClusterName
+  );
+}
 
 export function assertMongo() {
   if (!env.mongoUri) {

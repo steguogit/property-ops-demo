@@ -51,6 +51,52 @@ export const DICT: Dict = {
   "pill.rag": { en: "RAG · {model}", zh: "RAG · {model}" },
   "pill.ragExtractive": { en: "RAG extractive", zh: "RAG 擷取式" },
 
+  // ----- Atlas cluster control (Admin API pause / resume) -----
+  "cluster.running": { en: "Cluster running", zh: "叢集運行中" },
+  "cluster.paused": { en: "Cluster paused", zh: "叢集已暫停" },
+  "cluster.resuming": { en: "Resuming… {elapsed}", zh: "恢復中… {elapsed}" },
+  "cluster.pausing": { en: "Pausing… {elapsed}", zh: "暫停中… {elapsed}" },
+  "cluster.unknown": { en: "Cluster status unknown", zh: "叢集狀態不明" },
+  "cluster.resume": { en: "▶ Resume", zh: "▶ 恢復" },
+  "cluster.pause": { en: "⏸ Pause", zh: "⏸ 暫停" },
+  "cluster.tip": {
+    en: "Atlas cluster {name} ({tier}) · state {state}",
+    zh: "Atlas 叢集 {name}（{tier}）· 狀態 {state}",
+  },
+  "cluster.tipTransition": {
+    en: "Atlas usually takes 5–10 minutes. This updates automatically.",
+    zh: "Atlas 通常需要 5–10 分鐘，狀態會自動更新。",
+  },
+  "cluster.confirmPause": {
+    en: "Pause Atlas cluster \"{name}\"?\n\nThe demo will stop working until the cluster is resumed (resuming takes ~5–10 minutes). Atlas also won't allow pausing again within 60 minutes of a resume.",
+    zh: "要暫停 Atlas 叢集「{name}」嗎？\n\n在恢復之前示範將無法使用（恢復約需 5–10 分鐘）。Atlas 亦不允許在恢復後 60 分鐘內再次暫停。",
+  },
+  "cluster.resumeStarted": {
+    en: "Resuming Atlas cluster",
+    zh: "正在恢復 Atlas 叢集",
+  },
+  "cluster.resumeStartedMsg": {
+    en: "This usually takes 5–10 minutes. The app reconnects automatically when it's ready.",
+    zh: "通常需要 5–10 分鐘，完成後應用程式會自動重新連線。",
+  },
+  "cluster.pauseStarted": { en: "Pausing Atlas cluster", zh: "正在暫停 Atlas 叢集" },
+  "cluster.ready": { en: "Atlas cluster is running", zh: "Atlas 叢集已在運行" },
+  "cluster.readyMsg": { en: "Database reconnected.", zh: "資料庫已重新連線。" },
+  "cluster.nowPaused": { en: "Atlas cluster paused", zh: "Atlas 叢集已暫停" },
+  "cluster.pausedNotice": {
+    en: "The Atlas cluster is paused",
+    zh: "Atlas 叢集已暫停",
+  },
+  "cluster.pausedNoticeMsg": {
+    en: "Click ▶ Resume in the header to start it (about 5–10 minutes).",
+    zh: "按頁首的「▶ 恢復」以啟動叢集（約 5–10 分鐘）。",
+  },
+  "cluster.actionFailed": { en: "Cluster action failed", zh: "叢集操作失敗" },
+  "cluster.statusFailed": {
+    en: "Couldn't read Atlas cluster status",
+    zh: "無法讀取 Atlas 叢集狀態",
+  },
+
   // ----- Intro message -----
   "intro.bold": {
     en: "The hard part is not generation — it's retrieval.",

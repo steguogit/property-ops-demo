@@ -12,6 +12,7 @@ import {
 import { ZoneMap } from "@/components/bops/ZoneMap";
 import { DetailPanel } from "@/components/bops/DetailPanel";
 import { SIGNAL_META, SEVERITY_META } from "@/components/bops/SignalColors";
+import ClusterControl from "@/components/ClusterControl";
 
 const POLL_MS = 5000;
 
@@ -136,6 +137,7 @@ export default function ControlRoom() {
           </div>
         </div>
         <div className="bops-header-right">
+          <ClusterControl onBecameRunning={() => setConnError(null)} />
           <a href="/" className="bops-link-back">← Retrieval demo</a>
           <div className="bops-run-pill" title="Demo run (isolated session)">
             run {runId ? runId.slice(0, 14) : "…"}
