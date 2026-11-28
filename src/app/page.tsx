@@ -75,6 +75,7 @@ interface Status {
   chunkCount: number;
   mongoConnected: boolean;
   voyageConfigured: boolean;
+  rerankerConfigured: boolean;
   llmConfigured: boolean;
   embeddingStrategy: string;
   embedModel: string;
@@ -471,7 +472,7 @@ export default function Home() {
               const atlasTip = status?.mongoConnected
                 ? t("pill.atlasChunks", { n: status.chunkCount })
                 : t("pill.atlasDisconnected");
-              const rerankTip = status?.voyageConfigured
+              const rerankTip = status?.rerankerConfigured
                 ? t("pill.rerank", { model: status.rerankModel })
                 : t("pill.rerankOff");
               const ragTip = status?.llmConfigured
@@ -525,7 +526,7 @@ export default function Home() {
                   )}
                   <span
                     className={`pill-ico has-tip ${
-                      status?.voyageConfigured ? "ok" : "warn"
+                      status?.rerankerConfigured ? "ok" : "warn"
                     }`}
                     data-tip={rerankTip}
                     aria-label={rerankTip}
